@@ -34,6 +34,25 @@ class TestBinding(unittest.TestCase):
 
         self.assertEqual("test-secret-value", b.get("test-secret-key"))
 
+    def test__get__utf8(self):
+        cases = [
+            ("empty", b"", ""),
+            ("valid", " pässwörd\n".encode("utf-8"), "pässwörd"),
+            ("invalid byte", b" \xfftest\n", "\ufffdtest"),
+            ("consecutive invalid bytes", b" \xff\xfftest\n", "\ufffd\ufffdtest"),
+            ("truncated sequence", b" test\xe2\x82", "test\ufffd"),
+            ("interrupted sequence", b" \xe2(\xa1\n", "\ufffd(\ufffd"),
+            ("overlong sequence", b" \xc0\xaf\n", "\ufffd\ufffd"),
+            ("surrogate", b" \xed\xa0\x80\n", "\ufffd\ufffd\ufffd"),
+        ]
+
+        for name, value, expected in cases:
+            with self.subTest(name=name):
+                b = binding.DictBinding("test-name", {"test-secret-key": value})
+
+                self.assertEqual(expected, b.get("test-secret-key"))
+                self.assertEqual(value, b.get_as_bytes("test-secret-key"))
+
     def test__get_provider__missing(self):
         b = binding.DictBinding("test-name", {})
 

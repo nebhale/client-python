@@ -52,6 +52,7 @@ class Binding(ABC):
     def get(self, key: str) -> Optional[str]:
         """
         Returns the contents of a binding entry as a UTF-8 decoded str.  Any whitespace is trimmed.
+        Invalid UTF-8 sequences are replaced with U+FFFD.
 
         :param key: the key of the entry to retrieve
         :return: the contents of a binding entry as a UTF-8 decoded str if it exists, otherwise None
@@ -62,7 +63,7 @@ class Binding(ABC):
         if b is None:
             return None
 
-        return b.decode("utf-8").strip()
+        return b.decode("utf-8", errors="replace").strip()
 
     def get_provider(self) -> Optional[str]:
         """
